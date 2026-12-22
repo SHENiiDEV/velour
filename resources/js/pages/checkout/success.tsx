@@ -1,105 +1,80 @@
-import { Link } from '@inertiajs/react';
+import PaymentStage, { OrderLine } from '@/components/velour/payment/PaymentStage';
 import VelourLayout from '@/layouts/velour-layout';
 import { money } from '@/lib/money';
 import type { OrderSummary } from '@/types/catalog';
+import { Link } from '@inertiajs/react';
 
 export default function CheckoutSuccess({ order }: { order: OrderSummary }) {
+    const paid = order.status !== 'pending';
+    const total = money(order.totalCents, order.currency);
+
     return (
-        <VelourLayout title="Passage Sealed — VELOUR">
-            <section className="relative min-h-[85vh] overflow-hidden px-[6vw] pb-32 pt-36 md:pt-44">
-                <div className="film-grain" aria-hidden />
+        <VelourLayout title={paid ? 'Order confirmed — VELOUR' : 'Order received — VELOUR'}>
+            <PaymentStage
+                tone={paid ? 'sealed' : 'open'}
+                kicker={<OrderLine number={order.number} total={total} />}
+                title={paid ? 'Sealed, and on its way.' : 'Quietly received.'}
+                lede={
+                    <>
+                        {paid ? 'Your payment is confirmed. ' : 'Your order is saved and awaits payment. '}A confirmation with your invoice is on its
+                        way to <span className="text-ivory">{order.email}</span>
+                        {order.isDiscreetPackaging ? ', and your pieces will leave in a plain, unbranded parcel.' : '.'}
+                    </>
+                }
+                actions={
+                    <>
+                        <Link href="/catalog" data-magnetic className="btn-gold px-9 py-4 font-sans text-sm tracking-wide">
+                            Return to the collection
+                        </Link>
+                        <a
+                            href={`/order/${order.number}/invoice`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-mute decoration-ivory/20 hover:text-ivory font-sans text-sm font-light underline underline-offset-8 transition-colors"
+                        >
+                            Download the invoice (PDF)
+                        </a>
+                    </>
+                }
+            >
+                <div className="border-ivory/10 bg-surface/40 mt-14 rounded-sm border backdrop-blur-md">
+                    <ul className="divide-ivory/8 divide-y px-6 md:px-8">
+                        {order.items.map((it, i) => (
+                            <li key={i} className="flex items-baseline justify-between gap-6 py-4 font-sans text-sm font-light">
+                                <span className="text-ivory">
+                                    {it.name}
+                                    <span className="text-mute">
+                                        {it.variant ? ` · ${it.variant}` : ''} · × {it.qty}
+                                    </span>
+                                </span>
+                                <span className="font-display text-ivory shrink-0 text-lg">{money(it.totalCents, order.currency)}</span>
+                            </li>
+                        ))}
+                    </ul>
 
-                {/* Ambient glow backgrounds */}
-                <div className="pointer-events-none absolute left-1/3 top-24 h-96 w-96 rounded-full bg-gold/5 blur-[120px]" />
-                <div className="pointer-events-none absolute right-1/4 top-48 h-80 w-80 rounded-full bg-wine/15 blur-[100px]" />
-
-                <div className="relative mx-auto max-w-3xl">
-                    <div className="inline-block rounded-full border border-gold/30 bg-gold/5 px-4 py-1.5 font-sans text-xs font-light text-gold-2">
-                        Passage Confirmed · Order #{order.number}
+                    <div className="border-ivory/10 flex items-baseline justify-between border-t px-6 py-5 md:px-8">
+                        <span className="font-display text-ivory text-2xl font-light">Total</span>
+                        <span className="font-display text-gold-2 text-3xl">{total}</span>
                     </div>
 
-                    <h1 className="mt-6 font-display text-5xl font-light text-ivory md:text-6xl">
-                        Quietly Received.
-                    </h1>
-
-                    <p className="mt-6 font-display text-2xl font-light leading-snug text-ivory/85 md:text-3xl">
-                        From here on, only stillness: an email confirmation with an attached dark PDF invoice has been sent to <span className="text-ivory font-normal">{order.email}</span>, a sealed unbranded parcel is being prepared, and{' '}
-                        <span className="text-gold-2 font-normal">{order.statementDescriptor}</span> will be on your financial ledger.
-                    </p>
-
-                    {/* Order Details Card */}
-                    <div className="mt-12 rounded-sm border border-ivory/10 bg-surface/40 p-8 backdrop-blur-md">
-                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-ivory/10 pb-4">
-                            <h3 className="font-display text-xl font-light text-ivory">Passage Manifest</h3>
-                            <a
-                                href={`/order/${order.number}/invoice`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-2 rounded border border-gold/40 bg-gold/10 px-3.5 py-1.5 font-sans text-xs font-medium text-gold-2 transition-colors hover:bg-gold hover:text-void"
-                            >
-                                <svg className="h-4 w-4 fill-none stroke-current" viewBox="0 0 24 24" strokeWidth="2">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                </svg>
-                                <span>Download PDF Invoice</span>
-                            </a>
+                    <dl className="border-ivory/10 grid gap-x-8 gap-y-4 border-t px-6 py-6 font-sans text-sm font-light sm:grid-cols-3 md:px-8">
+                        <div>
+                            <dt className="text-mute">Status</dt>
+                            <dd className="text-ivory mt-1">{order.statusLabel}</dd>
                         </div>
-
-                        <dl className="mt-6 divide-y divide-ivory/10 font-sans text-sm font-light">
-                            {order.items.map((it, i) => (
-                                <div key={i} className="flex items-center justify-between py-3.5 text-mute">
-                                    <dt>
-                                        <span className="text-ivory font-normal">{it.name}</span>
-                                        {it.variant ? ` · ${it.variant}` : ''} <span className="text-gold-2">× {it.qty}</span>
-                                    </dt>
-                                    <dd className="font-display text-base text-ivory">{money(it.totalCents, order.currency)}</dd>
-                                </div>
-                            ))}
-
-                            <div className="flex justify-between py-4 font-display text-2xl text-ivory">
-                                <dt className="font-light">Total</dt>
-                                <dd className="font-normal text-gold-2">{money(order.totalCents, order.currency)}</dd>
+                        <div>
+                            <dt className="text-mute">Parcel</dt>
+                            <dd className="text-ivory mt-1">{order.isDiscreetPackaging ? 'Plain, unbranded box' : 'Standard parcel'}</dd>
+                        </div>
+                        {order.statementDescriptor && (
+                            <div>
+                                <dt className="text-mute">On your statement</dt>
+                                <dd className="text-gold-2 mt-1">{order.statementDescriptor}</dd>
                             </div>
-
-                            <div className="flex justify-between py-3 text-mute">
-                                <dt>Fulfillment Status</dt>
-                                <dd className="rounded bg-ivory/5 px-2 py-0.5 text-xs text-ivory uppercase tracking-wider">
-                                    {order.statusLabel}
-                                </dd>
-                            </div>
-
-                            <div className="flex justify-between py-3 text-mute">
-                                <dt>Discretion Protocol</dt>
-                                <dd className="text-gold-2">
-                                    {order.isDiscreetPackaging ? 'Guaranteed Unmarked Box' : 'Standard Parcel'}
-                                </dd>
-                            </div>
-
-                            <div className="flex justify-between py-3 text-mute">
-                                <dt>Ledger Statement</dt>
-                                <dd className="text-ivory">{order.statementDescriptor}</dd>
-                            </div>
-                        </dl>
-                    </div>
-
-                    {/* Action */}
-                    <div className="mt-12 flex flex-wrap items-center gap-6">
-                        <Link
-                            href="/catalog"
-                            data-magnetic
-                            className="btn-gold inline-flex items-center gap-3 px-8 py-4 font-sans text-sm tracking-wider"
-                        >
-                            <span>Return to Collection</span>
-                            <span aria-hidden>→</span>
-                        </Link>
-                        <Link
-                            href="/journal"
-                            className="font-sans text-sm font-light text-mute transition-colors hover:text-ivory underline underline-offset-8"
-                        >
-                            Read the Journal of Sensations
-                        </Link>
-                    </div>
+                        )}
+                    </dl>
                 </div>
-            </section>
+            </PaymentStage>
         </VelourLayout>
     );
 }

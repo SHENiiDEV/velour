@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Http\Controllers\Concerns\AuthorizesOrderView;
 use App\Http\Requests\StoreOrderRequest;
 use App\Http\Resources\CartResource;
 use App\Models\Order;
 use App\Services\CartService;
 use App\Services\CheckoutService;
 use App\Services\InvoiceService;
+use App\Services\Payments\PaymentManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,9 +20,12 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class CheckoutController extends Controller
 {
+    use AuthorizesOrderView;
+
     public function __construct(
         protected CartService $carts,
         protected CheckoutService $checkout,
+        protected PaymentManager $payments,
     ) {}
 
     public function index(): Response|RedirectResponse
@@ -48,26 +55,26 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index');
         }
 
-        $intent = $this->checkout->place($cart, $request->orderData());
+        $order = $this->checkout->place($cart, $request->orderData());
 
-        // Гостю кладём номер заказа в сессию — по нему покажем страницу успеха.
-        $request->session()->put('order.recent', $intent->payment->order->number);
+        // Гостю кладём номер заказа в сессию — по нему покажем страницы оплаты и успеха.
+        $request->session()->put('order.recent', $order->number);
 
-        // Hosted payment page провайдера лежит на чужом домене: Inertia умеет
-        // уходить туда только через Inertia::location(), обычный 302 он съест.
-        return $this->isExternal($intent->redirectUrl)
-            ? Inertia::location($intent->redirectUrl)
-            : redirect()->to($intent->redirectUrl);
+        // Если провайдер недоступен — заказ уже сохранён, покупатель попадёт на экран
+        // «оплата не началась» с кнопкой повтора.
+        return PaymentController::redirectToProvider($this->payments, $order);
     }
 
-    protected function isExternal(string $url): bool
-    {
-        return parse_url($url, PHP_URL_HOST) !== parse_url(config('app.url'), PHP_URL_HOST);
-    }
-
-    public function success(Request $request, Order $order): Response
+    public function success(Request $request, Order $order): Response|RedirectResponse
     {
         $this->authorizeView($request, $order);
+
+        // Онлайн-оплата ещё не подтверждена — показываем экран статуса, а не «спасибо».
+        if ($order->status === OrderStatus::Pending
+            && $order->payments()->where('provider', '!=', 'manual')->exists()
+            && ! $order->payments()->where('status', PaymentStatus::Succeeded)->exists()) {
+            return redirect()->route('checkout.payment', $order);
+        }
 
         $order->load('items');
 
@@ -97,15 +104,5 @@ class CheckoutController extends Controller
         $this->authorizeView($request, $order);
 
         return $invoices->download($order);
-    }
-
-    /** Владелец, админ — или гость с номером заказа в текущей сессии. */
-    protected function authorizeView(Request $request, Order $order): void
-    {
-        if ($request->session()->get('order.recent') === $order->number) {
-            return;
-        }
-
-        abort_unless($request->user() && $request->user()->can('view', $order), 404);
     }
 }

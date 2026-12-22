@@ -29,4 +29,13 @@ interface PaymentGateway
      * идемпотентной: провайдер шлёт один и тот же callback повторно.
      */
     public function handleWebhook(Request $request): ?Payment;
+
+    /**
+     * Подтверждение приходит позже (webhook/возврат с платёжной страницы)?
+     * Тогда письмо с подтверждением заказа уходит после оплаты, а не при оформлении.
+     */
+    public function confirmsAsynchronously(): bool;
+
+    /** Свериться с провайдером и обновить статус платежа (и заказа). */
+    public function refresh(Payment $payment): Payment;
 }

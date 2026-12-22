@@ -1,4 +1,5 @@
 import { Link, useForm } from '@inertiajs/react';
+import PaymentVeil from '@/components/velour/payment/PaymentVeil';
 import Field from '@/components/velour/Field';
 import Veil from '@/components/velour/Veil';
 import VelourLayout from '@/layouts/velour-layout';
@@ -360,7 +361,7 @@ export default function CheckoutIndex({ cart, privacy }: CheckoutProps) {
                                     data-magnetic
                                     className="btn-gold block w-full py-4 text-center font-sans text-sm font-medium tracking-wider shadow-lg disabled:opacity-50"
                                 >
-                                    {form.processing ? 'Securing Passage…' : 'Proceed to Secure Payment →'}
+                                    {form.processing ? 'Opening secure payment…' : 'Proceed to secure payment'}
                                 </button>
                                 {/* Мерчант — юридическое название и страна (требование эквайера TPF). */}
                                 <p className="text-center font-sans text-xs leading-relaxed text-mute">
@@ -388,6 +389,7 @@ export default function CheckoutIndex({ cart, privacy }: CheckoutProps) {
                     </form>
                 </div>
             </section>
+            {form.processing && <PaymentVeil />}
         </VelourLayout>
     );
 }

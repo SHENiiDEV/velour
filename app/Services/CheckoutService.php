@@ -7,7 +7,6 @@ use App\Mail\OrderConfirmationMail;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Variant;
-use App\Services\Payments\PaymentIntent;
 use App\Services\Payments\PaymentManager;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -22,11 +21,13 @@ class CheckoutService
 
     /**
      * Создаёт заказ из корзины: снимки цен и названий, списание стока
-     * под блокировкой строк, инициация оплаты и отправка письма с инвойсом.
+     * под блокировкой строк. Оплату инициирует контроллер (её можно повторить,
+     * заказ при этом не пересоздаётся). Письмо с инвойсом: у ручного драйвера —
+     * сразу, у онлайн-оплаты — после подтверждения платежа (PaymentSettlement).
      *
      * @param  array{email:string, phone?:string|null, shipping_address:array, notes?:string|null, discreet_packaging?:bool}  $data
      */
-    public function place(Cart $cart, array $data): PaymentIntent
+    public function place(Cart $cart, array $data): Order
     {
         $cart->loadMissing('items.variant.product');
 
@@ -96,14 +97,15 @@ class CheckoutService
 
         $this->carts->clear($cart);
 
-        // Отправка письма с вложенным темным PDF-инвойсом клиенту
-        try {
-            Mail::to($order->email)->queue(new OrderConfirmationMail($order));
-        } catch (\Throwable $e) {
-            report($e);
+        if (! $this->payments->driver()->confirmsAsynchronously()) {
+            try {
+                Mail::to($order->email)->queue(new OrderConfirmationMail($order));
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
-        return $this->payments->driver()->initiate($order);
+        return $order;
     }
 
     /** Бесплатная доставка от порога — иначе фиксированная ставка. */

@@ -10,6 +10,7 @@ class PaymentManager
     /** @var array<string, class-string<PaymentGateway>> */
     protected array $drivers = [
         'manual' => ManualGateway::class,
+        'paytech' => Paytech\PaytechGateway::class,
         // 'ccbill' => CcbillGateway::class,
         // 'segpay' => SegpayGateway::class,
     ];

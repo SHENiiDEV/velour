@@ -7,6 +7,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DiscreetModeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\JournalController;
+use App\Http\Controllers\PaymentController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -36,6 +37,9 @@ Route::delete('/cart/{item}', [CartController::class, 'destroy'])->name('cart.de
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
 Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 Route::get('/checkout/{order:number}/success', [CheckoutController::class, 'success'])->name('checkout.success');
+Route::get('/checkout/{order:number}/return', [PaymentController::class, 'return'])->name('checkout.return');
+Route::get('/checkout/{order:number}/payment', [PaymentController::class, 'show'])->middleware('throttle:60,1')->name('checkout.payment');
+Route::post('/checkout/{order:number}/payment', [PaymentController::class, 'retry'])->middleware('throttle:6,1')->name('checkout.retry');
 Route::get('/order/{order:number}/invoice', [CheckoutController::class, 'invoice'])->name('order.invoice');
 
 // Редакция

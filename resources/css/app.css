@@ -302,6 +302,72 @@
         cursor: not-allowed;
     }
 
+    /* ----- Экраны оплаты: печать и жидкий свет -------------------------- */
+
+    /* Пятна света за печатью медленно дрейфуют — как свет сквозь шёлк */
+    .pay-light {
+        position: absolute;
+        border-radius: 999px;
+        filter: blur(110px);
+        pointer-events: none;
+        animation: pay-drift 14s ease-in-out infinite alternate;
+    }
+    .pay-light:nth-child(2) {
+        animation-duration: 19s;
+        animation-direction: alternate-reverse;
+    }
+    @keyframes pay-drift {
+        from { transform: translate3d(-6%, -4%, 0) scale(1); }
+        to { transform: translate3d(7%, 5%, 0) scale(1.18); }
+    }
+
+    .pay-seal {
+        position: relative;
+        width: 9.5rem;
+        height: 9.5rem;
+    }
+    .pay-seal svg {
+        position: absolute;
+        inset: 0;
+        overflow: visible;
+    }
+    /* Внутреннее дыхание: тёплое свечение то наполняется, то отступает */
+    .pay-seal__glow {
+        position: absolute;
+        inset: 22%;
+        border-radius: 999px;
+        background: radial-gradient(circle, color-mix(in oklab, var(--color-rose) 45%, transparent), transparent 70%);
+        animation: pay-breathe 3.6s ease-in-out infinite;
+    }
+    @keyframes pay-breathe {
+        0%, 100% { opacity: 0.35; transform: scale(0.86); }
+        50% { opacity: 0.9; transform: scale(1.08); }
+    }
+    .pay-seal__orbit {
+        transform-origin: 50% 50%;
+        animation: pay-orbit 2.8s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+    }
+    @keyframes pay-orbit {
+        to { transform: rotate(360deg); }
+    }
+    /* Печать «закрывается»: золотое кольцо дорисовывается один раз */
+    .pay-seal__draw {
+        stroke-dasharray: 302;
+        stroke-dashoffset: 302;
+        animation: pay-draw 1.8s var(--ease-cine) 0.25s forwards;
+    }
+    @keyframes pay-draw {
+        to { stroke-dashoffset: 0; }
+    }
+    .pay-seal__mark {
+        animation: rise 1.4s var(--ease-cine) 0.9s both;
+    }
+
+    /* Полноэкранная вуаль на время перехода к платёжной странице */
+    .pay-veil {
+        animation: veil 0.6s var(--ease-cine) both;
+    }
+
     /* Оркестрованный вход страницы: дети получают задержку через --i */
     .stagger > * {
         animation: rise 1.1s var(--ease-cine) both;
@@ -583,6 +649,12 @@
     }
     .sheen::after,
     .breathe,
+    .pay-light,
+    .pay-seal__glow,
+    .pay-seal__orbit,
+    .pay-seal__draw,
+    .pay-seal__mark,
+    .pay-veil,
     [data-magnetic],
     .cursor-glow::before {
         animation: none;
@@ -696,3 +768,9 @@
     transition: top 0.2s;
 }
 .skip-link:focus { top: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pay-seal__draw {
+        stroke-dashoffset: 0;
+    }
+}

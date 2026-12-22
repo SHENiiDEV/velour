@@ -36,4 +36,14 @@ class ManualGateway implements PaymentGateway
     {
         return null; // У ручного драйвера webhook'ов нет.
     }
+
+    public function confirmsAsynchronously(): bool
+    {
+        return false;
+    }
+
+    public function refresh(Payment $payment): Payment
+    {
+        return $payment;
+    }
 }
