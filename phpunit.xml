@@ -28,6 +28,7 @@
         <env name="VELOUR_PAYMENT_DRIVER" value="manual"/>
         <env name="PAYTECH_API_KEY" value=""/>
         <env name="PAYTECH_SIGNING_KEY" value=""/>
+        <env name="PAYTECH_TEST_MODE" value="false"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

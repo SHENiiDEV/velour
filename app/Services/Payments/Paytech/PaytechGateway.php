@@ -154,6 +154,7 @@ class PaytechGateway implements PaymentGateway
         $address = (array) $order->shipping_address;
         [$first, $last] = $this->splitName((string) ($address['name'] ?? ''));
         $request = request();
+        $ip = $this->customerIp($request?->ip());
 
         return array_filter([
             'referenceId' => $order->number,
@@ -168,7 +169,7 @@ class PaytechGateway implements PaymentGateway
                 'email' => $order->email,
                 'phone' => $this->phone($order->phone),
                 'locale' => 'en',
-                'ip' => $request?->ip(),
+                'ip' => $ip,
             ], fn ($v) => $v !== null && $v !== ''),
             'billingAddress' => array_filter([
                 'addressLine1' => Str::limit((string) ($address['line1'] ?? ''), 300, ''),
@@ -180,7 +181,20 @@ class PaytechGateway implements PaymentGateway
             // {id} pay.tech подставит сам — по нему пустим покупателя, даже если сессия потерялась.
             'returnUrl' => route('checkout.return', $order).'?pid={id}',
             'webhookUrl' => route('payments.webhook', ['provider' => $this->name()]),
+            // Staging pay.tech пропускает только IP из своего списка — по их просьбе дублируем его в consumer.
+            'consumer' => $this->testMode() ? ['ip' => $ip] : null,
         ], fn ($v) => $v !== null && $v !== []);
+    }
+
+    protected function testMode(): bool
+    {
+        return (bool) config('velour.payments.paytech.test_mode');
+    }
+
+    /** В тестовом режиме вместо IP покупателя — IP, выданный pay.tech для staging. */
+    protected function customerIp(?string $real): ?string
+    {
+        return $this->testMode() ? (string) config('velour.payments.paytech.test_ip') : $real;
     }
 
     /** @return array{0:?string,1:?string} */

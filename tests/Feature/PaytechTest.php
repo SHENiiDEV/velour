@@ -206,3 +206,24 @@ it('keeps the order and shows the error screen when pay.tech is down', function 
     $this->get(route('checkout.payment', $order))
         ->assertInertia(fn (Assert $page) => $page->where('payment.state', 'error')->where('payment.canRetry', true));
 });
+
+it('sends the staging IP in consumer and customer when test mode is on', function () {
+    config(['velour.payments.paytech.test_mode' => true, 'velour.payments.paytech.test_ip' => '195.158.91.221']);
+    fakePaytech();
+
+    placeOrder($this);
+
+    Http::assertSent(fn (HttpRequest $request) => $request->method() === 'POST'
+        && $request['consumer'] === ['ip' => '195.158.91.221']
+        && $request['customer']['ip'] === '195.158.91.221');
+});
+
+it('sends the real customer IP and no consumer block outside test mode', function () {
+    fakePaytech();
+
+    placeOrder($this);
+
+    Http::assertSent(fn (HttpRequest $request) => $request->method() === 'POST'
+        && ! isset($request['consumer'])
+        && $request['customer']['ip'] === '127.0.0.1');
+});

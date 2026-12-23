@@ -207,6 +207,10 @@ return [
             'api_key' => env('PAYTECH_API_KEY'),
             'signing_key' => env('PAYTECH_SIGNING_KEY'),
             'timeout' => (int) env('PAYTECH_TIMEOUT', 20),
+            // Тестирование на staging pay.tech: вместо IP покупателя уходит разрешённый ими IP.
+            // На проде с боевыми ключами — обязательно false.
+            'test_mode' => (bool) env('PAYTECH_TEST_MODE', false),
+            'test_ip' => env('PAYTECH_TEST_IP', '195.158.91.221'),
             // Перед зачислением ещё раз спросить статус у API (защита от подделки и рассинхрона).
             'verify_via_api' => (bool) env('PAYTECH_VERIFY_VIA_API', true),
             // Через сколько минут незавершённую сессию оплаты не переиспользовать, а создать новую.
